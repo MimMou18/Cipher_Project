@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Classical Cipher Suite</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg:       #0d0f14;
+    --surface:  #141720;
+    --border:   #1e2330;
+    --accent:   #00e5ff;
+    --accent2:  #7c3aed;
+    --success:  #22d3a5;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --mono:     'Share Tech Mono', monospace;
+    --sans:     'Inter', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0 0 60px;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 36px 24px 28px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 80% at 50% -20%, #00e5ff18, transparent);
+    pointer-events: none;
+  }
+  .header-inner { max-width: 900px; margin: 0 auto; }
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .15em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 3px 10px;
+    border-radius: 2px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 600;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: .9rem; }
+
+  /* ── Tabs ── */
+  .tabs-wrap { max-width: 900px; margin: 32px auto 0; padding: 0 24px; }
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+    width: 100%;
+  }
+  .tab {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: .8rem;
+    letter-spacing: .05em;
+    text-align: center;
+    padding: 10px 8px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: linear-gradient(135deg, #00e5ff22, #7c3aed22);
+    color: var(--accent);
+    border: 1px solid #00e5ff44;
+  }
+
+  /* ── Panels ── */
+  .panels { max-width: 900px; margin: 24px auto 0; padding: 0 24px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: .75rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::after {
+    content: ''; flex: 1;
+    height: 1px; background: var(--border);
+  }
+
+  /* ── Form elements ── */
+  label {
+    display: block;
+    font-size: .78rem;
+    color: var(--muted);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+  label:first-of-type { margin-top: 0; }
+
+  input[type=text], textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: .9rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border .2s;
+    resize: vertical;
+  }
+  input[type=text]:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px #00e5ff10;
+  }
+  textarea { min-height: 80px; }
+
+  /* ── Radio mode selector ── */
+  .mode-row {
+    display: flex; gap: 10px; margin-top: 6px;
+  }
+  .mode-btn {
+    flex: 1; padding: 9px;
+    font-family: var(--mono); font-size: .78rem;
+    letter-spacing: .08em; text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: none; color: var(--muted);
+    cursor: pointer; transition: all .2s;
+  }
+  .mode-btn.sel {
+    border-color: var(--success);
+    color: var(--success);
+    background: #22d3a510;
+  }
+
+  /* ── Run button ── */
+  .run-btn {
+    margin-top: 20px; width: 100%;
+    padding: 13px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 8px;
+    color: #fff; font-family: var(--mono);
+    font-size: .9rem; letter-spacing: .08em;
+    cursor: pointer; transition: opacity .2s, transform .1s;
+    text-transform: uppercase;
+  }
+  .run-btn:hover { opacity: .88; }
+  .run-btn:active { transform: scale(.98); }
+
+  /* ── Result box ── */
+  .result-box {
+    margin-top: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: .95rem;
+    min-height: 52px;
+    word-break: break-all;
+    position: relative;
+  }
+  .result-label {
+    font-size: .7rem; color: var(--muted);
+    letter-spacing: .12em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .result-text { color: var(--success); }
+
+  /* ── Error ── */
+  .err { color: #f87171; font-size: .82rem; margin-top: 8px; font-family: var(--mono); }
+
+  /* ── Info box ── */
+  .info-box {
+    background: #00e5ff08;
+    border: 1px solid #00e5ff22;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: .8rem;
+    color: var(--muted);
+    line-height: 1.65;
+    margin-bottom: 20px;
+  }
+  .info-box strong { color: var(--accent); }
+
+  /* ── Hill matrix grid ── */
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 64px);
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .matrix-grid input {
+    width: 64px; text-align: center;
+  }
+
+  /* ── Steps / how it works ── */
+  .steps { margin-top: 0; }
+  .step {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: .82rem; color: var(--muted); line-height: 1.6;
+  }
+  .step:last-child { border-bottom: none; }
+  .step-n {
+    font-family: var(--mono);
+    color: var(--accent);
+    min-width: 22px; font-size: .75rem;
+    padding-top: 1px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="badge">Cryptography Project</div>
+    <h1>Classical <span>Cipher</span> Suite</h1>
+    <p class="subtitle">Playfair · Hill · Monoalphabetic — Encrypt &amp; Decrypt</p>
+  </div>
+</header>
+
+<div class="tabs-wrap">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('playfair',this)">Playfair</button>
+    <button class="tab"        onclick="switchTab('hill',this)">Hill (2×2)</button>
+    <button class="tab"        onclick="switchTab('mono',this)">Monoalphabetic</button>
+  </div>
+</div>
+
+<div class="panels">
+
+  <!-- ═══════════════════ PLAYFAIR ═══════════════════ -->
+  <div id="panel-playfair" class="panel active">
+
+    <div class="info-box">
+      <strong>Playfair Cipher</strong> uses a 5×5 key square built from a keyword. Letter pairs are
+      encrypted using row, column, and rectangle rules. J is merged with I.
+    </div>
+
+    <div class="card">
+      <div class="card-title">Input</div>
+
+      <label>Keyword</label>
+      <input type="text" id="pf-key" placeholder="e.g. MONARCHY" />
+
+      <label>Plaintext / Ciphertext</label>
+      <textarea id="pf-text" placeholder="Type your message here…"></textarea>
+
+      <label>Mode</label>
+      <div class="mode-row">
+        <button class="mode-btn sel" id="pf-enc" onclick="setMode('pf','enc')">Encrypt</button>
+        <button class="mode-btn"     id="pf-dec" onclick="setMode('pf','dec')">Decrypt</button>
+      </div>
+
+      <button class="run-btn" onclick="runPlayfair()">▶ Run Playfair</button>
+      <div id="pf-err" class="err"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Result</div>
+      <div class="result-label">Output</div>
+      <div class="result-box"><span class="result-text" id="pf-out">—</span></div>
+
+      <div style="margin-top:20px">
+        <div class="card-title">5×5 Key Square</div>
+        <div id="pf-grid" style="font-family:var(--mono);font-size:.85rem;color:var(--muted);letter-spacing:.2em;line-height:2;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">How It Works</div>
+      <div class="steps">
+        <div class="step"><span class="step-n">01</span><span>Build a 5×5 grid using the keyword (no duplicates, I=J), fill remaining with unused letters A–Z.</span></div>
+        <div class="step"><span class="step-n">02</span><span>Split plaintext into digraphs (pairs). Insert X between duplicate letters; pad with X if odd length.</span></div>
+        <div class="step"><span class="step-n">03</span><span><strong style="color:var(--text)">Same row:</strong> shift each letter right by 1 (left for decrypt).</span></div>
+        <div class="step"><span class="step-n">04</span><span><strong style="color:var(--text)">Same column:</strong> shift each letter down by 1 (up for decrypt).</span></div>
+        <div class="step"><span class="step-n">05</span><span><strong style="color:var(--text)">Rectangle:</strong> swap columns — each letter takes the column of its pair partner.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ HILL ═══════════════════ -->
+  <div id="panel-hill" class="panel">
+
+    <div class="info-box">
+      <strong>Hill Cipher (2×2)</strong> is a polygraphic cipher based on linear algebra. A 2×2 key
+      matrix multiplies pairs of plaintext letters (mod 26). The matrix must be invertible mod 26.
+    </div>
+
+    <div class="card">
+      <div class="card-title">Input</div>
+
+      <label>Key Matrix (2×2) — values 0–25</label>
+      <div class="matrix-grid">
+        <input type="text" id="h-a" value="3"  placeholder="a"/>
+        <input type="text" id="h-b" value="3"  placeholder="b"/>
+        <input type="text" id="h-c" value="2"  placeholder="c"/>
+        <input type="text" id="h-d" value="5"  placeholder="d"/>
+      </div>
+      <div style="font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:6px;">
+        Matrix: [ [a,b], [c,d] ] — det(K) must be coprime to 26
+      </div>
+
+      <label style="margin-top:18px">Plaintext / Ciphertext</label>
+      <textarea id="h-text" placeholder="Letters only, will be padded if needed…"></textarea>
+
+      <label>Mode</label>
+      <div class="mode-row">
+        <button class="mode-btn sel" id="h-enc" onclick="setMode('h','enc')">Encrypt</button>
+        <button class="mode-btn"     id="h-dec" onclick="setMode('h','dec')">Decrypt</button>
+      </div>
+
+      <button class="run-btn" onclick="runHill()">▶ Run Hill</button>
+      <div id="h-err" class="err"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Result</div>
+      <div class="result-label">Output</div>
+      <div class="result-box"><span class="result-text" id="h-out">—</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">How It Works</div>
+      <div class="steps">
+        <div class="step"><span class="step-n">01</span><span>Convert letters to numbers: A=0, B=1, … Z=25. Pad message with X if odd length.</span></div>
+        <div class="step"><span class="step-n">02</span><span>Take each pair [p₁, p₂] and multiply by key matrix K: C = K × P (mod 26).</span></div>
+        <div class="step"><span class="step-n">03</span><span>For decryption compute K⁻¹ mod 26, then P = K⁻¹ × C (mod 26).</span></div>
+        <div class="step"><span class="step-n">04</span><span>det(K) must have a modular inverse mod 26, i.e. gcd(det(K), 26) = 1.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ MONOALPHABETIC ═══════════════════ -->
+  <div id="panel-mono" class="panel">
+
+    <div class="info-box">
+      <strong>Monoalphabetic Substitution Cipher</strong> replaces each letter with a fixed substitute
+      from a 26-letter key alphabet. You can provide a custom key or generate one randomly.
+    </div>
+
+    <div class="card">
+      <div class="card-title">Input</div>
+
+      <label>Substitution Key (26 unique letters)</label>
+      <div style="display:flex;gap:8px;align-items:flex-end">
+        <div style="flex:1">
+          <input type="text" id="m-key" maxlength="26" placeholder="e.g. QWERTYUIOPASDFGHJKLZXCVBNM" />
+        </div>
+        <button onclick="genMonoKey()" style="padding:10px 14px;background:var(--accent2);border:none;border-radius:6px;color:#fff;font-family:var(--mono);font-size:.75rem;cursor:pointer;white-space:nowrap;">⟳ Random</button>
+      </div>
+      <div style="font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:4px;">
+        Position i maps A+i → key[i]. Must be a permutation of A–Z.
+      </div>
+
+      <label style="margin-top:18px">Plaintext / Ciphertext</label>
+      <textarea id="m-text" placeholder="Type your message…"></textarea>
+
+      <label>Mode</label>
+      <div class="mode-row">
+        <button class="mode-btn sel" id="m-enc" onclick="setMode('m','enc')">Encrypt</button>
+        <button class="mode-btn"     id="m-dec" onclick="setMode('m','dec')">Decrypt</button>
+      </div>
+
+      <button class="run-btn" onclick="runMono()">▶ Run Monoalphabetic</button>
+      <div id="m-err" class="err"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Result</div>
+      <div class="result-label">Output</div>
+      <div class="result-box"><span class="result-text" id="m-out">—</span></div>
+
+      <div style="margin-top:20px">
+        <div class="card-title">Substitution Table</div>
+        <div id="m-table" style="font-family:var(--mono);font-size:.75rem;color:var(--muted);line-height:2;word-break:break-all;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">How It Works</div>
+      <div class="steps">
+        <div class="step"><span class="step-n">01</span><span>Define a mapping: each letter A–Z maps to a unique substitute letter from the key.</span></div>
+        <div class="step"><span class="step-n">02</span><span>Encryption: replace each plaintext letter with its mapped substitute. Non-letters pass through.</span></div>
+        <div class="step"><span class="step-n">03</span><span>Decryption: reverse the mapping — find where each cipher letter appears in the key.</span></div>
+        <div class="step"><span class="step-n">04</span><span>Key space is 26! ≈ 4×10²⁶, but vulnerable to frequency analysis.</span></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /panels -->
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+//  UI helpers
+// ─────────────────────────────────────────────────────────────────────────────
+const pfMode = { val: 'enc' };
+const hMode  = { val: 'enc' };
+const mMode  = { val: 'enc' };
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+function setMode(prefix, mode) {
+  const map = { pf: pfMode, h: hMode, m: mMode };
+  map[prefix].val = mode;
+  document.getElementById(prefix + '-enc').classList.toggle('sel', mode === 'enc');
+  document.getElementById(prefix + '-dec').classList.toggle('sel', mode === 'dec');
+}
+
+function showErr(id, msg) { document.getElementById(id).textContent = msg; }
+function clearErr(id)     { document.getElementById(id).textContent = ''; }
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  PLAYFAIR CIPHER
+// ─────────────────────────────────────────────────────────────────────────────
+function buildPlayfairSquare(key) {
+  key = key.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');
+  const seen = new Set();
+  const sq = [];
+  for (const ch of key + 'ABCDEFGHIKLMNOPQRSTUVWXYZ') {
+    if (!seen.has(ch)) { seen.add(ch); sq.push(ch); }
+  }
+  return sq; // 25 chars
+}
+
+function pfPos(sq, ch) {
+  const i = sq.indexOf(ch);
+  return [Math.floor(i / 5), i % 5];
+}
+
+function preparePlayfairText(text) {
+  text = text.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    const a = text[i];
+    const b = text[i+1];
+    out += a;
+    if (!b) { out += 'X'; i++; }
+    else if (a === b) { out += 'X'; i++; }
+    else { out += b; i += 2; }
+  }
+  if (out.length % 2 !== 0) out += 'X';
+  return out;
+}
+
+function playfairProcessPair(sq, a, b, enc) {
+  const [ar, ac] = pfPos(sq, a);
+  const [br, bc] = pfPos(sq, b);
+  const d = enc ? 1 : -1;
+  if (ar === br) { // same row
+    return sq[ar*5 + ((ac+d+5)%5)] + sq[br*5 + ((bc+d+5)%5)];
+  } else if (ac === bc) { // same col
+    return sq[((ar+d+5)%5)*5 + ac] + sq[((br+d+5)%5)*5 + bc];
+  } else { // rectangle
+    return sq[ar*5 + bc] + sq[br*5 + ac];
+  }
+}
+
+function runPlayfair() {
+  clearErr('pf-err');
+  const key  = document.getElementById('pf-key').value.trim();
+  const text = document.getElementById('pf-text').value.trim();
+  if (!key)  return showErr('pf-err', '⚠ Enter a keyword.');
+  if (!text) return showErr('pf-err', '⚠ Enter a message.');
+
+  const sq = buildPlayfairSquare(key);
+
+  // render grid
+  let gridHtml = '';
+  for (let r = 0; r < 5; r++) {
+    gridHtml += sq.slice(r*5, r*5+5).join('  ') + '<br>';
+  }
+  document.getElementById('pf-grid').innerHTML = gridHtml;
+
+  const enc  = pfMode.val === 'enc';
+  const prep = enc ? preparePlayfairText(text) : text.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');
+  let out = '';
+  for (let i = 0; i < prep.length; i += 2) {
+    out += playfairProcessPair(sq, prep[i], prep[i+1], enc) + ' ';
+  }
+  document.getElementById('pf-out').textContent = out.trim();
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  HILL CIPHER  (2×2)
+// ─────────────────────────────────────────────────────────────────────────────
+function mod26(n) { return ((n % 26) + 26) % 26; }
+
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+function modInverse(a, m) {
+  a = mod26(a);
+  for (let x = 1; x < m; x++) if ((a * x) % m === 1) return x;
+  return null;
+}
+
+function hillEncryptPair(K, p1, p2) {
+  return [
+    mod26(K[0][0]*p1 + K[0][1]*p2),
+    mod26(K[1][0]*p1 + K[1][1]*p2)
+  ];
+}
+
+function invertMatrix2x2(K) {
+  const det = mod26(K[0][0]*K[1][1] - K[0][1]*K[1][0]);
+  const detInv = modInverse(det, 26);
+  if (detInv === null) return null;
+  return [
+    [ mod26( detInv * K[1][1]),  mod26(-detInv * K[0][1]) ],
+    [ mod26(-detInv * K[1][0]),  mod26( detInv * K[0][0]) ]
+  ];
+}
+
+function runHill() {
+  clearErr('h-err');
+  const a = parseInt(document.getElementById('h-a').value);
+  const b = parseInt(document.getElementById('h-b').value);
+  const c = parseInt(document.getElementById('h-c').value);
+  const d = parseInt(document.getElementById('h-d').value);
+
+  if ([a,b,c,d].some(isNaN)) return showErr('h-err','⚠ All matrix values must be integers 0–25.');
+
+  const K = [[a,b],[c,d]];
+  const det = mod26(a*d - b*c);
+  if (gcd(det, 26) !== 1) return showErr('h-err', `⚠ det(K) = ${det} is not coprime with 26. Choose a different matrix.`);
+
+  let text = document.getElementById('h-text').value.toUpperCase().replace(/[^A-Z]/g,'');
+  if (!text) return showErr('h-err','⚠ Enter a message.');
+  if (text.length % 2 !== 0) text += 'X';
+
+  const enc = hMode.val === 'enc';
+  const M = enc ? K : invertMatrix2x2(K);
+  if (!M) return showErr('h-err','⚠ Matrix is not invertible mod 26.');
+
+  let out = '';
+  for (let i = 0; i < text.length; i += 2) {
+    const p1 = text.charCodeAt(i)   - 65;
+    const p2 = text.charCodeAt(i+1) - 65;
+    const [c1, c2] = hillEncryptPair(M, p1, p2);
+    out += String.fromCharCode(c1+65) + String.fromCharCode(c2+65);
+  }
+  document.getElementById('h-out').textContent = out;
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  MONOALPHABETIC CIPHER
+// ─────────────────────────────────────────────────────────────────────────────
+function genMonoKey() {
+  const arr = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  for (let i = arr.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+  document.getElementById('m-key').value = arr.join('');
+}
+
+function runMono() {
+  clearErr('m-err');
+  const keyRaw = document.getElementById('m-key').value.toUpperCase().replace(/[^A-Z]/g,'');
+  const text   = document.getElementById('m-text').value;
+  if (keyRaw.length !== 26) return showErr('m-err','⚠ Key must be exactly 26 unique letters (A–Z).');
+  if (new Set(keyRaw).size !== 26) return showErr('m-err','⚠ Key must contain each letter exactly once.');
+  if (!text) return showErr('m-err','⚠ Enter a message.');
+
+  const enc = mMode.val === 'enc';
+  let out = '';
+  for (const ch of text) {
+    const up = ch.toUpperCase();
+    if (up >= 'A' && up <= 'Z') {
+      const idx = up.charCodeAt(0) - 65;
+      let mapped;
+      if (enc) {
+        mapped = keyRaw[idx];
+      } else {
+        mapped = String.fromCharCode(keyRaw.indexOf(up) + 65);
+      }
+      out += ch === ch.toLowerCase() ? mapped.toLowerCase() : mapped;
+    } else {
+      out += ch;
+    }
+  }
+
+  document.getElementById('m-out').textContent = out;
+
+  // substitution table
+  const plain  = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let tbl = '<span style="color:var(--accent)">Plain:  </span>' + plain.split('').join(' ') + '<br>';
+  tbl    += '<span style="color:var(--success)">Cipher: </span>' + keyRaw.split('').join(' ');
+  document.getElementById('m-table').innerHTML = tbl;
+}
+</script>
+</body>
+</html>
